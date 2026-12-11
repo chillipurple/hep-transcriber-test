@@ -251,24 +251,118 @@
       box-shadow: var(--shadow-md);
     }
 
-    .audio-info {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
+    .player-card [hidden] {
+      display: none;
     }
 
-    .audio-settings {
+    .player-heading,
+    .recording-actions,
+    .playback-buttons,
+    .playback-speed,
+    .audio-settings,
+    .loop-settings,
+    .loop-buttons {
       display: flex;
-      gap: 8px;
       align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .time-display {
-      margin-left: auto;
-      color: var(--muted);
-      font-size: 14px;
+    .player-heading {
+      justify-content: space-between;
+    }
+
+    #recordingPicker {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    #fileName {
+      min-width: 0;
+      flex: 1 1 240px;
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
+
+    .player-transport {
+      display: grid;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .playback-buttons {
+      gap: 6px;
+    }
+
+    .playback-buttons button,
+    .recording-actions button {
+      padding: 8px 10px;
+    }
+
+    #playBtn {
+      min-width: 86px;
+    }
+
+    .playback-speed {
+      gap: 6px;
+      padding-left: 4px;
+    }
+
+    .playback-speed select {
+      flex: none;
+      padding: 8px;
+    }
+
+    .playback-speed .label,
+    .audio-settings .label {
+      margin-bottom: 0;
+    }
+
+    .audio-settings > label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .audio-settings input[type="number"] {
+      padding: 6px 8px;
+    }
+
+    .audio-settings input[type="range"] {
+      width: 80px;
+    }
+
+    .player-options {
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+      padding-top: 6px;
+    }
+
+    .player-options summary,
+    .help-card summary {
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 13px;
+      width: fit-content;
+    }
+
+    .player-options summary:hover,
+    .help-card summary:hover {
+      color: var(--text);
+    }
+
+    .player-options[open] summary,
+    .help-card[open] summary {
+      margin-bottom: 8px;
+    }
+
+    .loop-settings {
+      margin-top: 8px;
+    }
+
+    .loop-buttons button {
+      padding: 6px 10px;
     }
 
     #waveformCanvas {
@@ -287,8 +381,14 @@
     }
 
     .progress-container {
-      margin: 12px 0;
+      min-width: 0;
       position: relative;
+    }
+
+    .progress-bar:focus-visible,
+    .audio-settings input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
     }
 
     .progress-bar {
@@ -375,38 +475,10 @@
       opacity: 1;
     }
 
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 12px 0;
-    }
-
-    .controls-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .controls button {
-      padding: 12px 8px;
-      font-weight: 600;
-      border-radius: 12px;
-      font-size: 14px;
-    }
-
-    .controls .wide {
-      grid-column: span 1;
-    }
-
-    .loop-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
+    .loop-info,
+    .loop-active {
       color: var(--muted);
-      flex-wrap: wrap;
-      gap: 8px;
+      font-size: 12px;
     }
 
     textarea {
@@ -723,22 +795,13 @@
         padding: 16px;
       }
 
-      .controls {
-        display: grid;
-        grid-template-columns: repeat(6, 1fr);
-        gap: 8px;
-      }
-
-      .controls-row {
-        display: contents;
+      .player-transport {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 16px;
       }
 
       .toolbar {
         grid-template-columns: repeat(4, 1fr);
-      }
-
-      .audio-settings {
-        flex-wrap: nowrap;
       }
 
       textarea {
@@ -821,7 +884,7 @@
     If the file picker doesn't open: tap the three dots ··· and choose <strong>Open in Chrome</strong>, or copy the link and open it in Chrome. Some in‑app browsers (WhatsApp/Instagram/Twitter) block file uploads. Also make sure the audio is saved on the phone (Downloads/Files), not just online in Drive.
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
 
   <main>
     <div id="recoveryBanner" class="recovery-banner">
@@ -833,83 +896,89 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="audio-info">
-        <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 200px;">
-            <label class="label" for="audioFile">1) Choose audio file</label>
-            <div id="dropZone" class="drop-zone">
-              <div class="drop-hint">Drag &amp; drop an audio file here, or choose one below</div>
-              <input id="audioFile" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.3gp,.m4b,.mp4,.mov,.webm,audio/*,video/*" />
-            </div>
+    <section class="card player-card" aria-label="Audio player">
+      <div class="player-heading">
+        <div id="recordingPicker">
+          <label class="label" for="audioFile">Choose audio file</label>
+          <div id="dropZone" class="drop-zone">
+            <div class="drop-hint">Drag &amp; drop an audio file here, or choose one below</div>
+            <input id="audioFile" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.3gp,.m4b,.mp4,.mov,.webm,audio/*,video/*" />
           </div>
-          <button id="miniBtn" type="button" title="Open a small player that stays on top while you work in other windows">🗗 Mini player</button>
         </div>
-        <div id="fileName" class="label"></div>
-
-        <div class="audio-settings">
-          <label class="label">Back secs</label>
-          <input id="skipBackSeconds" type="number" value="3" min="1" max="30" />
-          <label class="label">Fwd secs</label>
-          <input id="skipSeconds" type="number" value="5" min="1" max="30" />
-          <label class="label">Speed</label>
-          <select id="speed">
-            <option value="0.5">0.5×</option>
-            <option value="0.7">0.7×</option>
-            <option value="0.8">0.8×</option>
-            <option value="0.9">0.9×</option>
-            <option value="1" selected>1×</option>
-            <option value="1.1">1.1×</option>
-            <option value="1.25">1.25×</option>
-            <option value="1.5">1.5×</option>
-            <option value="2">2×</option>
-          </select>
-          <label class="label">Volume</label>
-          <input id="volumeSlider" type="range" min="0" max="100" value="100" style="width: 80px;" />
-          <span id="timeReadout" class="time-display">00:00 / 00:00</span>
+        <div id="fileName" hidden></div>
+        <div class="recording-actions">
+          <button id="changeRecording" type="button" hidden>Change recording</button>
+          <button id="miniBtn" type="button" title="Open a small player that stays on top while you work in other windows">🗗 Mini player</button>
         </div>
       </div>
 
       <audio id="player" preload="metadata" style="width:0;height:0;opacity:0;position:absolute;pointer-events:none;" playsinline disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback"></audio>
 
-      <canvas id="waveformCanvas"></canvas>
-
-      <div class="progress-container">
-        <div id="seekPreview" class="seek-preview"></div>
-        <input type="range" id="progressBar" class="progress-bar" min="0" max="100" value="0" step="0.1">
-        <div class="progress-time">
-          <span id="currentTime">00:00</span>
-          <span id="duration">00:00</span>
+      <div id="playerTransport" class="player-transport" hidden>
+        <div class="playback-buttons">
+          <button id="backBtn" type="button">⏪ Back</button>
+          <button id="playBtn" type="button" class="primary">▶️ Play</button>
+          <button id="fwdBtn" type="button">⏩ Fwd</button>
+          <label class="playback-speed">
+            <span class="label">Speed</span>
+            <select id="speed">
+              <option value="0.5">0.5×</option>
+              <option value="0.7">0.7×</option>
+              <option value="0.8">0.8×</option>
+              <option value="0.9">0.9×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.1">1.1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+        <div class="progress-container">
+          <div id="seekPreview" class="seek-preview"></div>
+          <input type="range" id="progressBar" class="progress-bar" min="0" max="100" step="0.1" value="0" aria-label="Playback position">
+          <div class="progress-time">
+            <span id="currentTime">00:00</span>
+            <span id="duration">00:00</span>
+          </div>
         </div>
       </div>
 
-      <div class="controls">
-        <div class="controls-row">
-          <button id="backBtn">⏪ Back</button>
-          <button id="playBtn" class="primary">▶️ Play</button>
-          <button id="fwdBtn">⏩ Fwd</button>
+      <details id="playbackOptions" class="player-options" hidden>
+        <summary>Playback settings and loop <span id="loopActive" class="loop-active" hidden>· Loop on</span></summary>
+        <div class="audio-settings">
+          <label>
+            <span class="label">Back seconds</span>
+            <input id="skipBackSeconds" type="number" value="3" min="1" max="30" />
+          </label>
+          <label>
+            <span class="label">Forward seconds</span>
+            <input id="skipSeconds" type="number" value="5" min="1" max="30" />
+          </label>
+          <label>
+            <span class="label">Volume</span>
+            <input id="volumeSlider" type="range" min="0" max="100" value="100" />
+          </label>
         </div>
-        <div class="controls-row">
-          <button id="setA">Set A</button>
-          <button id="setB">Set B</button>
-          <button id="toggleLoop">Loop: Off</button>
-        </div>
-      </div>
-
-      <div class="loop-info">
-        <div>Loop A: <span id="loopA">–</span> | B: <span id="loopB">–</span></div>
-        <div style="display: flex; gap: 16px; align-items: center;">
+        <canvas id="waveformCanvas" hidden></canvas>
+        <div class="loop-settings">
+          <div class="loop-buttons">
+            <button id="setA" type="button">Set A</button>
+            <button id="setB" type="button">Set B</button>
+            <button id="toggleLoop" type="button">Loop: Off</button>
+          </div>
+          <div class="loop-info">Loop A: <span id="loopA">–</span> | B: <span id="loopB">–</span></div>
           <label class="checkbox-label">
             <input type="checkbox" id="autoPauseCheck" />
             Auto-pause
           </label>
         </div>
-      </div>
-    </div>
+      </details>
+    </section>
 
     <div class="card editor-card">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <span class="section-title">2) Type transcript here</span>
+        <span class="section-title">Transcript</span>
         <span class="label" id="countInfo">0 chars</span>
       </div>
 
@@ -958,8 +1027,8 @@
       </div>
     </div>
 
-    <div class="card help-card">
-      <span class="section-title">3) Quick help</span>
+    <details class="card help-card">
+      <summary>Quick help and keyboard shortcuts</summary>
       <div class="hint">
         <ul>
           <li>Load an <strong>audio file</strong> from your device (MP3, M4A, WAV, etc.).</li>
@@ -988,7 +1057,7 @@
           <span class="kbd">Ctrl+Shift+Z</span> Redo
         </div>
       </div>
-    </div>
+    </details>
 
     <div class="footer">
       HEP Transcriber v1.3 • Works offline • Everything stays on your device<br>
@@ -1015,12 +1084,16 @@
     const durationDisplay = document.getElementById('duration');
     const audioFile = document.getElementById('audioFile');
     const fileName = document.getElementById('fileName');
+    const recordingPicker = document.getElementById('recordingPicker');
+    const changeRecording = document.getElementById('changeRecording');
+    const playerTransport = document.getElementById('playerTransport');
+    const playbackOptions = document.getElementById('playbackOptions');
+    const loopActive = document.getElementById('loopActive');
     const backBtn = document.getElementById('backBtn');
     const playBtn = document.getElementById('playBtn');
     const fwdBtn = document.getElementById('fwdBtn');
     const skipSeconds = document.getElementById('skipSeconds');
     const speedSel = document.getElementById('speed');
-    const timeReadout = document.getElementById('timeReadout');
     const setA = document.getElementById('setA');
     const setB = document.getElementById('setB');
     const toggleLoop = document.getElementById('toggleLoop');
@@ -1341,7 +1414,6 @@
     }
 
     function updateTimeReadout() {
-      timeReadout.textContent = fmtTime(player.currentTime) + ' / ' + fmtTime(player.duration);
       currentTimeDisplay.textContent = fmtTime(player.currentTime);
       durationDisplay.textContent = fmtTime(player.duration);
     }
@@ -1489,23 +1561,28 @@
 
     async function drawWaveform(audioBuffer) {
       const canvas = waveformCanvas;
+      canvas.hidden = false;
+      // A closed details element has no layout for its children. Its own width
+      // matches the waveform when opened, so the drawing is ready either way.
+      const width = canvas.offsetWidth || playbackOptions.clientWidth;
+      const height = parseFloat(getComputedStyle(canvas).height);
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = canvas.offsetWidth * dpr;
-      canvas.height = canvas.offsetHeight * dpr;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
       waveformCtx.scale(dpr, dpr);
 
       const data = audioBuffer.getChannelData(0);
-      const step = Math.ceil(data.length / canvas.offsetWidth);
-      const amp = canvas.offsetHeight / 2;
+      const step = Math.ceil(data.length / width);
+      const amp = height / 2;
 
       waveformCtx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel-2');
-      waveformCtx.fillRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+      waveformCtx.fillRect(0, 0, width, height);
 
       waveformCtx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
       waveformCtx.lineWidth = 1;
       waveformCtx.beginPath();
 
-      for (var i = 0; i < canvas.offsetWidth; i++) {
+      for (var i = 0; i < width; i++) {
         var min = 1.0;
         var max = -1.0;
         for (var j = 0; j < step; j++) {
@@ -1528,12 +1605,14 @@
 
     // ── Audio file handling ──
 
+    changeRecording.addEventListener('click', () => audioFile.click());
     audioFile.addEventListener('change', () => {
       const f = audioFile.files && audioFile.files[0];
       if (!f) {
         showToast('No file selected. If the picker didn\'t appear, open this page in Chrome (not an in‑app browser) and make sure the audio is stored locally.', 'error', 5000);
         return;
       }
+      audioFile.value = ''; // allow selecting the same file again
       loadAudioFile(f);
     });
 
@@ -1573,25 +1652,63 @@
       endDrag();
       const files = Array.from(e.dataTransfer.files || []);
       const f = files.find(x => /^(audio|video)\//.test(x.type) || AUDIO_EXT.test(x.name));
+      loadAudioFile(f, true);
+    });
+
+    let pendingAudioCheck = null;
+
+    function checkAudioFile(url, signal) {
+      return new Promise(resolve => {
+        const probe = document.createElement('audio');
+        const finish = playable => {
+          clearTimeout(timeout);
+          signal.removeEventListener('abort', cancel);
+          probe.oncanplay = null;
+          probe.onerror = null;
+          probe.removeAttribute('src');
+          probe.load();
+          resolve(playable);
+        };
+        const cancel = () => finish(false);
+        const timeout = setTimeout(cancel, 15000);
+        signal.addEventListener('abort', cancel, { once: true });
+        probe.oncanplay = () => finish(true);
+        probe.onerror = cancel;
+        probe.preload = 'auto';
+        probe.src = url;
+      });
+    }
+
+    async function loadAudioFile(f, fromDrop = false) {
+      pendingAudioCheck?.abort();
+      pendingAudioCheck = null;
       if (!f) {
         showToast('That doesn\'t look like an audio file. Try MP3, M4A, WAV, OGG or MP4.', 'error', 4000);
         return;
       }
-      audioFile.value = ''; // the picker no longer shows the old choice
-      loadAudioFile(f);
-    });
-
-    async function loadAudioFile(f) {
 
       const maxSize = 100 * 1024 * 1024;
       if (f.size > maxSize) {
         const proceed = confirm('File is ' + (f.size / 1024 / 1024).toFixed(1) + 'MB. Large files may be slow to process. Continue?');
-        if (!proceed) {
-          audioFile.value = '';
-          return;
-        }
+        if (!proceed) return;
       }
 
+      const url = URL.createObjectURL(f);
+      const check = new AbortController();
+      pendingAudioCheck = check;
+      const playable = await checkAudioFile(url, check.signal);
+      if (!playable || check.signal.aborted) {
+        URL.revokeObjectURL(url);
+        if (!check.signal.aborted) {
+          pendingAudioCheck = null;
+          const source = fromDrop ? 'dropped' : 'selected';
+          showToast('Could not play the ' + source + ' file. Try a different audio file.', 'error', 5000);
+        }
+        return;
+      }
+      pendingAudioCheck = null;
+
+      if (mini) mini.status.textContent = '';
       if (currentAudioURL) {
         URL.revokeObjectURL(currentAudioURL);
       }
@@ -1601,7 +1718,7 @@
       savePosition(); // keep the spot in the previous recording
       positionReady = false;
 
-      currentAudioURL = URL.createObjectURL(f);
+      currentAudioURL = url;
       player.src = currentAudioURL;
       player.playbackRate = Number(speedSel.value || 1);
       switchTranscriptForFile(f.name);
@@ -1612,6 +1729,7 @@
       loopA.textContent = '–';
       loopB.textContent = '–';
       toggleLoop.textContent = 'Loop: Off';
+      loopActive.hidden = true;
       lastShareTime = Date.now();
 
       // The waveform decodes the whole file into uncompressed audio in memory (~10 MB per
@@ -1656,6 +1774,7 @@
     function clearWaveform() {
       waveformCtx.setTransform(1, 0, 0, 1, 0, 0);
       waveformCtx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+      waveformCanvas.hidden = true;
     }
 
     // Each audio file has its own saved transcript. Before switching, save the current text
@@ -1723,6 +1842,8 @@
         }
       }
       showToast(errorMsg, 'error', 5000);
+      if (mini) mini.status.textContent = errorMsg;
+      syncMini();
     });
 
     waveformCanvas.addEventListener('click', (e) => {
@@ -1770,11 +1891,13 @@
       updateTimeReadout();
     }
 
-    function togglePlay() {
+    function togglePlay(onError) {
       if (player.paused) {
         player.play().catch(function(err) {
           console.warn('Playback failed:', err);
-          showToast('Playback failed. Try a different audio format.', 'error');
+          const message = 'Playback failed. Try a different audio format.';
+          if (typeof onError === 'function') onError(message);
+          else showToast(message, 'error');
         });
       } else {
         // A deliberate pause cancels auto-pause's pending restart
@@ -1817,6 +1940,14 @@
     });
 
     player.addEventListener('loadedmetadata', () => {
+      const focusChangeButton = document.activeElement === audioFile;
+      recordingPicker.hidden = true;
+      fileName.hidden = false;
+      changeRecording.hidden = false;
+      playerTransport.hidden = false;
+      playbackOptions.hidden = false;
+      if (focusChangeButton) changeRecording.focus();
+
       updateTimeReadout();
       progressBar.value = 0;
       player.playbackRate = Number(speedSel.value || 1);
@@ -1919,7 +2050,7 @@
 
     const MINI_CSS = `
       * { box-sizing: border-box; }
-      html, body { height: 100%; overflow: hidden; }
+      html, body { min-height: 100%; }
       body { margin: 0; padding: 10px 12px; background: #0a0e1a; color: #f8fafc;
         font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; gap: 6px; }
       .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1928,7 +2059,10 @@
       .row { display: flex; gap: 8px; justify-content: center; }
       button { flex: 1; background: #252b3d; color: #f8fafc; border: 1px solid #334155; border-radius: 8px;
         padding: 7px 6px; font-size: 15px; cursor: pointer; }
-      button:hover { border-color: #3b82f6; }
+      button:hover:not(:disabled) { border-color: #3b82f6; }
+      button:disabled { cursor: default; opacity: 0.55; }
+      .status { margin: 0; color: #fca5a5; font-size: 12px; }
+      .status:empty { margin-top: -6px; }
       button.primary { background: #3b82f6; border-color: #3b82f6; }
       .vol { flex: 1.4; display: flex; align-items: center; gap: 4px; color: #94a3b8; font-size: 13px; }
       .vol input { min-width: 0; }
@@ -1937,6 +2071,11 @@
     function syncMini() {
       if (!mini) return;
       mini.name.textContent = fileName.textContent || 'No audio loaded';
+      const ready = player.readyState >= 2 && !player.error;
+      mini.play.disabled = !ready;
+      mini.back.disabled = !ready;
+      mini.fwd.disabled = !ready;
+      mini.seek.disabled = !ready || !Number.isFinite(player.duration) || player.duration <= 0;
       mini.play.textContent = player.paused ? '▶️ Play' : '⏸️ Pause';
       const d = player.duration || 0;
       mini.cur.textContent = fmtTime(player.currentTime || 0);
@@ -1972,13 +2111,21 @@
           <button class="play primary">▶️ Play</button>
           <button class="fwd" title="Forward">⏩</button>
           <label class="vol" title="Volume">🔊 <input type="range" class="volume" min="0" max="100" aria-label="Volume"></label>
-        </div>`;
+        </div>
+        <p class="status" role="alert"></p>`;
       const q = (c) => d.querySelector(c);
       mini = { name: q('.name'), seek: q('.seek'), cur: q('.cur'), dur: q('.dur'),
-               play: q('.play'), vol: q('.volume'), seeking: false };
-      q('.back').addEventListener('click', skipBack);
-      q('.fwd').addEventListener('click', skipForward);
-      mini.play.addEventListener('click', togglePlay);
+               play: q('.play'), back: q('.back'), fwd: q('.fwd'), vol: q('.volume'),
+               status: q('.status'), seeking: false };
+      const status = mini.status;
+      const toggleMiniPlayback = () => {
+        if (mini.play.disabled) return;
+        status.textContent = '';
+        togglePlay(message => { status.textContent = message; });
+      };
+      mini.back.addEventListener('click', skipBack);
+      mini.fwd.addEventListener('click', skipForward);
+      mini.play.addEventListener('click', toggleMiniPlayback);
       mini.seek.addEventListener('input', () => {
         mini.seeking = true;
         if (player.duration) player.currentTime = (mini.seek.value / 100) * player.duration;
@@ -1990,9 +2137,11 @@
       });
       mini.vol.addEventListener('change', saveSettings);
       d.addEventListener('keydown', (e) => {
-        if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-        else if (e.key === 'ArrowLeft') skipBack();
-        else if (e.key === 'ArrowRight') skipForward();
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.target.closest?.('input, button') || mini.play.disabled) return;
+        if (e.code === 'Space') { e.preventDefault(); toggleMiniPlayback(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); skipBack(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); skipForward(); }
       });
       miniWin.addEventListener('pagehide', () => {
         miniWin = null;
@@ -2006,7 +2155,8 @@
     miniBtn.addEventListener('click', () => {
       if (miniWin) miniWin.close(); else openMiniPlayer();
     });
-    ['timeupdate', 'loadedmetadata', 'seeked', 'volumechange'].forEach(ev => player.addEventListener(ev, syncMini));
+    ['timeupdate', 'loadedmetadata', 'canplay', 'emptied', 'seeked', 'volumechange']
+      .forEach(ev => player.addEventListener(ev, syncMini));
 
     // Lock-screen / keyboard media keys / the browser's own media controls
     if ('mediaSession' in navigator) {
@@ -2063,6 +2213,7 @@
       }
       doLoop = !doLoop;
       toggleLoop.textContent = 'Loop: ' + (doLoop ? 'On' : 'Off');
+      loopActive.hidden = !doLoop;
       if (doLoop && loopStart != null) {
         player.currentTime = loopStart;
         player.play().catch(function(err) { console.warn('Loop start failed:', err); });
@@ -2273,8 +2424,9 @@
 
     document.addEventListener('keydown', (e) => {
       const isTyping = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT';
+      const nativePlayerControl = e.target.matches('.player-card button, .player-card select, .player-card summary, .help-card summary');
 
-      if (e.code === 'Space' && (!isTyping || e.shiftKey)) {
+      if (e.code === 'Space' && !nativePlayerControl && (!isTyping || e.shiftKey)) {
         e.preventDefault();
         togglePlay();
       }
@@ -2283,17 +2435,17 @@
         e.target.blur();
       }
 
-      if (e.key === 'ArrowLeft' && !isTyping) {
+      if (e.key === 'ArrowLeft' && !isTyping && !nativePlayerControl) {
         e.preventDefault();
         skipBack();
       }
 
-      if (e.key === 'ArrowRight' && !isTyping) {
+      if (e.key === 'ArrowRight' && !isTyping && !nativePlayerControl) {
         e.preventDefault();
         skipForward();
       }
 
-      if (e.key === 'p' && !isTyping) {
+      if (e.key === 'p' && !isTyping && !nativePlayerControl) {
         e.preventDefault();
         togglePlay();
       }

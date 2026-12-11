@@ -1663,18 +1663,22 @@
         const finish = playable => {
           clearTimeout(timeout);
           signal.removeEventListener('abort', cancel);
-          probe.oncanplay = null;
+          probe.onloadedmetadata = null;
           probe.onerror = null;
           probe.removeAttribute('src');
           probe.load();
           resolve(playable);
         };
         const cancel = () => finish(false);
-        const timeout = setTimeout(cancel, 15000);
+        const timeout = setTimeout(cancel, 30000);
         signal.addEventListener('abort', cancel, { once: true });
-        probe.oncanplay = () => finish(true);
+        // Accept once the length and format have been read. Phones (iPhone Safari,
+        // Android data saver) often load no audio data until play is pressed, so
+        // waiting for canplay could reject a good recording. Corrupt files still
+        // fail here with an error.
+        probe.onloadedmetadata = () => finish(!Number.isNaN(probe.duration));
         probe.onerror = cancel;
-        probe.preload = 'auto';
+        probe.preload = 'metadata';
         probe.src = url;
       });
     }
